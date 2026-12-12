@@ -92,7 +92,7 @@ export class EventService {
     }
 
     return {
-      event_code: text(input.eventCode, 'Event code'),
+      event_code: text(input.eventCode, 'Event code').toUpperCase(),
       name: text(input.name, 'Name'),
       description: typeof input.description === 'string' ? input.description.trim() : '',
       venue: text(input.venue, 'Venue'),
