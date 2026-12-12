@@ -9,6 +9,12 @@ import {
   InvalidEventError,
 } from './services/eventService.js';
 import { SupabaseEventRepository } from './repositories/supabaseEventRepository.js';
+import {
+  BookingNotFoundError,
+  BookingService,
+  InvalidBookingError,
+} from './services/bookingService.js';
+import { SupabaseBookingRepository } from './repositories/supabaseBookingRepository.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -155,14 +161,27 @@ app.delete('/api/events/:id', requireUser, async (request: AuthedRequest, respon
   response.status(204).send();
 });
 
+/** Builds a booking service bound to the calling user's database session. */
+function bookingServiceFor(request: AuthedRequest): BookingService {
+  return new BookingService(new SupabaseBookingRepository(request.db!, adminClient));
+}
+/** Maps booking domain errors to HTTP responses. */
+function sendBookingError(response: Response, error: unknown, fallback: string): void {
+  if (error instanceof InvalidBookingError) return sendError(response, 400, error.message);
+  if (error instanceof BookingNotFoundError) return sendError(response, 404, error.message);
+  if (error instanceof EventNotFoundError) return sendError(response, 404, error.message);
+  sendError(response, 400, fallback);
+}
 app.post('/api/events/:id/book', requireUser, async (request: AuthedRequest, response) => {
   try {
-    const tickets = requirePositiveInteger(request.body.tickets, 'Tickets');
-    const { data, error } = await request.db!.rpc('book_event', { p_event_id: request.params.id, p_tickets: tickets });
-    if (error) return sendError(response, 400, error.message);
-    response.status(201).json({ booking: data });
+    const booking = await bookingServiceFor(request).book(
+      request.user!.id,
+      String(request.params.id),
+      request.body.tickets,
+    );
+    response.status(201).json({ booking });
   } catch (error) {
-    sendError(response, 400, error instanceof Error ? error.message : 'Booking failed.');
+    sendBookingError(response, error, 'Booking failed.');
   }
 });
 
@@ -185,9 +204,12 @@ app.get('/api/bookings/me', requireUser, async (request: AuthedRequest, response
 });
 
 app.post('/api/bookings/:id/cancel', requireUser, async (request: AuthedRequest, response) => {
-  const { data, error } = await request.db!.rpc('cancel_booking', { p_booking_id: request.params.id });
-  if (error) return sendError(response, 400, error.message);
-  response.json({ booking: data });
+  try {
+    const booking = await bookingServiceFor(request).cancel(request.user!.id, String(request.params.id));
+    response.json({ booking });
+  } catch (error) {
+    sendBookingError(response, error, 'Booking could not be cancelled.');
+  }
 });
 
 app.use((_request, response) => sendError(response, 404, 'Route not found.'));
