@@ -141,7 +141,7 @@ app.post('/api/events', requireUser, async (request: AuthedRequest, response) =>
 app.put('/api/events/:id', requireUser, async (request: AuthedRequest, response) => {
   if (!(await requireAdmin(request))) return sendError(response, 403, 'Only administrators can manage events.');
   try {
-    const event = await eventServiceFor(request).update(request.params.id, eventInputFrom(request.body));
+    const event = await eventServiceFor(request).update(String(request.params.id), eventInputFrom(request.body));
     response.json({ event });
   } catch (error) {
     sendEventError(response, error, 'Event could not be updated.');
