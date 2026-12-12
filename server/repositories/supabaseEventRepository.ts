@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DuplicateEventCodeError,
   EventNotFoundError,
-  type EventRecord,
+  type EventRecord, type EventDetails,
   type EventRepository,
 } from '../services/eventService.js';
 
@@ -29,7 +29,7 @@ export class SupabaseEventRepository implements EventRepository {
     return row;
   }
 
-  async update(id: string, data: Omit<EventRecord, 'id'>): Promise<EventRecord> {
+  async update(id: string, data: EventDetails): Promise<EventRecord> {
     const { data: row, error } = await this.db.from('events').update(data).eq('id', id).select().maybeSingle();
     if (error?.code === UNIQUE_VIOLATION) throw new DuplicateEventCodeError();
     if (error) throw new Error('Event could not be updated.');
