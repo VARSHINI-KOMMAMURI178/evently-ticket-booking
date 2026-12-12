@@ -61,4 +61,12 @@ describe('EventService', () => {
     const other = await service.create({ ...input, eventCode: 'EVT-002' });
     await expect(service.update(other.id, input)).rejects.toBeInstanceOf(DuplicateEventCodeError);
   });
-});
+  it('treats event codes as case-insensitive when checking duplicates', async () => {
+    await service.create(input);
+    await expect(service.create({ ...input, eventCode: 'evt-001' }))
+      .rejects.toBeInstanceOf(DuplicateEventCodeError);
+  });
+  it('stores event codes trimmed and upper-cased', async () => {
+    const event = await service.create({ ...input, eventCode: '  evt-009 ' });
+    expect(event.event_code).toBe('EVT-009');
+  });});
