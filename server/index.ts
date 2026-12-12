@@ -2,6 +2,13 @@ import 'dotenv/config';
 import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import {
+  DuplicateEventCodeError,
+  EventNotFoundError,
+  EventService,
+  InvalidEventError,
+} from './services/eventService';
+import { SupabaseEventRepository } from './repositories/supabaseEventRepository';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -99,36 +106,45 @@ app.get('/api/events', requireUser, async (request: AuthedRequest, response) => 
   response.json({ events: data ?? [] });
 });
 
+/** Builds a service bound to the calling user's database session. */
+function eventServiceFor(request: AuthedRequest): EventService {
+  return new EventService(new SupabaseEventRepository(request.db!));
+}
+/** Maps domain errors to HTTP responses. */
+function sendEventError(response: Response, error: unknown, fallback: string): void {
+  if (error instanceof DuplicateEventCodeError) return sendError(response, 409, error.message);
+  if (error instanceof InvalidEventError) return sendError(response, 400, error.message);
+  if (error instanceof EventNotFoundError) return sendError(response, 404, error.message);
+  sendError(response, 400, fallback);
+}
+function eventInputFrom(body: Record<string, unknown>) {
+  return {
+    eventCode: body.eventCode as string,
+    name: body.name as string,
+    description: body.description as string | undefined,
+    venue: body.venue as string,
+    category: body.category as string,
+    startsAt: body.startsAt as string,
+    ticketPrice: Number(body.ticketPrice),
+    seatsAvailable: body.seatsAvailable as number,
+  };
+}
 app.post('/api/events', requireUser, async (request: AuthedRequest, response) => {
   if (!(await requireAdmin(request))) return sendError(response, 403, 'Only administrators can manage events.');
   try {
-    const body = request.body;
-    const startsAt = new Date(requireString(body.startsAt, 'Start date'));
-    if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) throw new Error('Start date must be in the future.');
-    const payload = { event_code: requireString(body.eventCode, 'Event code'), name: requireString(body.name, 'Name'), description: typeof body.description === 'string' ? body.description.trim() : '', venue: requireString(body.venue, 'Venue'), category: requireString(body.category, 'Category'), starts_at: startsAt.toISOString(), ticket_price: Number(body.ticketPrice), seats_available: requirePositiveInteger(body.seatsAvailable, 'Seats') };
-    if (!Number.isFinite(payload.ticket_price) || payload.ticket_price < 0) throw new Error('Ticket price must be zero or higher.');
-    const { data, error } = await request.db!.from('events').insert(payload).select().maybeSingle();
-    if (error) return sendError(response, error.code === '23505' ? 409 : 400, error.code === '23505' ? 'That event code is already in use.' : 'Event could not be created.');
-    response.status(201).json({ event: data });
+    const event = await eventServiceFor(request).create(eventInputFrom(request.body));
+    response.status(201).json({ event });
   } catch (error) {
-    sendError(response, 400, error instanceof Error ? error.message : 'Event could not be created.');
+    sendEventError(response, error, 'Event could not be created.');
   }
 });
-
 app.put('/api/events/:id', requireUser, async (request: AuthedRequest, response) => {
   if (!(await requireAdmin(request))) return sendError(response, 403, 'Only administrators can manage events.');
   try {
-    const body = request.body;
-    const startsAt = new Date(requireString(body.startsAt, 'Start date'));
-    if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) throw new Error('Start date must be in the future.');
-    const payload = { event_code: requireString(body.eventCode, 'Event code'), name: requireString(body.name, 'Name'), description: typeof body.description === 'string' ? body.description.trim() : '', venue: requireString(body.venue, 'Venue'), category: requireString(body.category, 'Category'), starts_at: startsAt.toISOString(), ticket_price: Number(body.ticketPrice), seats_available: requirePositiveInteger(body.seatsAvailable, 'Seats') };
-    if (!Number.isFinite(payload.ticket_price) || payload.ticket_price < 0) throw new Error('Ticket price must be zero or higher.');
-    const { data, error } = await request.db!.from('events').update(payload).eq('id', request.params.id).select().maybeSingle();
-    if (error) return sendError(response, error.code === '23505' ? 409 : 400, error.code === '23505' ? 'That event code is already in use.' : 'Event could not be updated.');
-    if (!data) return sendError(response, 404, 'Event not found.');
-    response.json({ event: data });
+    const event = await eventServiceFor(request).update(request.params.id, eventInputFrom(request.body));
+    response.json({ event });
   } catch (error) {
-    sendError(response, 400, error instanceof Error ? error.message : 'Event could not be updated.');
+    sendEventError(response, error, 'Event could not be updated.');
   }
 });
 
