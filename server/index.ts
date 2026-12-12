@@ -7,8 +7,8 @@ import {
   EventNotFoundError,
   EventService,
   InvalidEventError,
-} from './services/eventService';
-import { SupabaseEventRepository } from './repositories/supabaseEventRepository';
+} from './services/eventService.js';
+import { SupabaseEventRepository } from './repositories/supabaseEventRepository.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest';
-import { EventService, DuplicateEventCodeError, InvalidEventError } from './eventService';
-import type { EventRepository, EventRecord } from './eventService';
+import { EventService, DuplicateEventCodeError, InvalidEventError } from './eventService.js';
+import type { EventRepository, EventRecord } from './eventService.js';
 
 class FakeEventRepository implements EventRepository {
   events: EventRecord[] = [];

@@ -4,7 +4,7 @@ import {
   EventNotFoundError,
   type EventRecord,
   type EventRepository,
-} from '../services/eventService';
+} from '../services/eventService.js';
 
 const UNIQUE_VIOLATION = '23505';
 
