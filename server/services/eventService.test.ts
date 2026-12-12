@@ -13,9 +13,9 @@ class FakeEventRepository implements EventRepository {
     this.events.push(event);
     return event;
   }
-  async update(id: string, data: Omit<EventRecord, 'id'>) {
+  async update(id: string, data: Omit<EventRecord, 'id' | 'seats_available'>) {
     const index = this.events.findIndex((e) => e.id === id);
-    this.events[index] = { ...data, id };
+    this.events[index] = { ...this.events[index], ...data, id };
     return this.events[index];
   }
 }
@@ -69,4 +69,15 @@ describe('EventService', () => {
   it('stores event codes trimmed and upper-cased', async () => {
     const event = await service.create({ ...input, eventCode: '  evt-009 ' });
     expect(event.event_code).toBe('EVT-009');
+  });  it('does not change seats_available when an event is updated', async () => {
+    const event = await service.create(input);
+    repo.events[0].seats_available = 40; // 60 tickets already sold
+    const updated = await service.update(event.id, { ...input, name: 'Renamed' });
+    expect(updated.seats_available).toBe(40);
+  });
+  it('allows updating an event without supplying seats', async () => {
+    const event = await service.create(input);
+    const { seatsAvailable, ...withoutSeats } = input;
+    const updated = await service.update(event.id, withoutSeats);
+    expect(updated.seats_available).toBe(100);
   });});
