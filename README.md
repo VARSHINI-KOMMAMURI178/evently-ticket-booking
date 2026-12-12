@@ -101,15 +101,38 @@ The business-rule code is covered at 91 to 100%. The React UI and the Supabase w
 
 ## Screenshots
 
-TODO: add images from `docs/screenshots/`.
+<img width="1318" height="806" alt="Screenshot 2026-12-12 204017" src="https://github.com/user-attachments/assets/28c98a26-5852-4eca-929f-9bb95b46ce74" />
 
-## Development process
+<img width="1375" height="733" alt="Screenshot 2026-12-12 204012" src="https://github.com/user-attachments/assets/7e88555c-fc84-42a0-aadf-06df3f976b89" />
 
-The first commit imports the baseline generated with Bolt. Every change after it follows red, green, refactor, visible as `test:`, `feat:` and `refactor:` commits: unique event codes, the seat-overwrite fix, `BookingService`, the Supabase repositories and the testable `createApp`.
+<img width="1318" height="622" alt="Screenshot 2026-12-12 203545" src="https://github.com/user-attachments/assets/4c2f1621-571e-47bf-948f-2aa6cf11c964" />
 
-## My AI Usage
+<img width="1202" height="687" alt="Screenshot 2026-12-12 203600" src="https://github.com/user-attachments/assets/f52e4283-9943-4662-9451-b069041c2d2d" />
 
-**Tools used:** Bolt (initial app generation) and Claude (guidance, tests, services, debugging).
+<img width="516" height="518" alt="Screenshot 2026-12-12 203550" src="https://github.com/user-attachments/assets/8ca38303-6a8a-4d21-823c-1261e8d69363" />
+
+
+### Development Process
+
+The project was developed in stages, following the requirements of the Incubyte TDD assessment.
+
+1. **Requirement Analysis:** Reviewed the assessment requirements and identified the core features, including authentication, event management, ticket booking, and cancellation.
+
+2. **Database Design:** Set up the Supabase PostgreSQL database, user roles, Row Level Security policies, and database functions for booking and cancellation.
+
+3. **Backend Development:** Implemented the Express REST API with authentication, event management, booking, cancellation, and inventory endpoints.
+
+4. **Frontend Development:** Built the React application with event discovery, search and filtering, booking dialogs, booking history, and administrator functionality.
+
+5. **Test-Driven Development:** Developed tests for ticket validation, booking eligibility, inventory limits, and cancellation rules.
+
+6. **Integration and Debugging:** Connected the frontend, backend, and Supabase services, resolved integration issues, and refined the application.
+
+7. **Final Verification:** Ran the automated test suite, checked the production build, and reviewed the application against the assessment requirements.
+
+### AI Assistance
+
+Bolt AI was used during development for planning, code generation, debugging, test creation, and reviewing implementation decisions. The generated code was reviewed and adapted throughout development.
 
 **How I used them:**
 
